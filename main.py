@@ -3,17 +3,16 @@ from financial_agent.config import (
     BASE_DIR,
     DATA_DIR,
     REPORT_DIR,
-    SUPPORTED_YEARS,
-    CHUNK_SIZE,
-    CHUNK_OVERLAP,
-    EMBEDDING_MODEL,
     initialize_directories
+)
+
+from financial_agent.pdf_loader import (
+    load_all_documents
 )
 
 
 def main():
 
-    # Create application directories
     initialize_directories()
 
     print("=" * 60)
@@ -21,22 +20,46 @@ def main():
     print("=" * 60)
 
     print("Project directory:", BASE_DIR)
-
     print("Data directory:", DATA_DIR)
-
     print("Report directory:", REPORT_DIR)
 
-    print("Supported years:", SUPPORTED_YEARS)
+    try:
 
-    print("Chunk size:", CHUNK_SIZE)
+        print("\nLoading financial documents...\n")
 
-    print("Chunk overlap:", CHUNK_OVERLAP)
+        pdf_by_year, pages = load_all_documents()
 
-    print("Embedding model:", EMBEDDING_MODEL)
+        print("\nDiscovered PDF files:")
 
-    print("\nApplication initialized successfully!")
+        for year, path in sorted(pdf_by_year.items()):
+
+            print(f"{year}: {path.name}")
+
+        print("\nTotal searchable pages:", len(pages))
+
+        print("\nFirst extracted page:")
+
+        first_page = pages[0]
+
+        print("Year:", first_page["year"])
+        print("Page:", first_page["page"])
+        print("Source:", first_page["source"])
+
+        print("\nText preview:")
+
+        print(first_page["text"][:500])
+
+        print("\nDocument loading completed successfully!")
+
+        return 0
+
+    except (OSError, ValueError, RuntimeError) as error:
+
+        print("\nApplication error:", error)
+
+        return 1
 
 
 if __name__ == "__main__":
 
-    main()
+    raise SystemExit(main())

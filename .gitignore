@@ -1,0 +1,41 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secret credentials
+.env
+.env.*
+!.env.example
+
+# Local datasets
+data/*
+!data/.gitkeep
+
+# Generated reports
+reports/*
+!reports/.gitkeep
+
+# Downloaded AI models
+models/
+.cache/
+
+# Vector index artifacts
+*.faiss
+
+# Editor and operating system files
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,8 +1,8 @@
 
 import re
-import fitz
-
+import pymupdf as fitz
 from pathlib import Path
+
 
 from financial_agent.config import (
     DATA_DIR,

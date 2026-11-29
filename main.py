@@ -16,6 +16,21 @@ from financial_agent.chunking import (
     create_document_chunks
 )
 
+from financial_agent.financial_parser import (
+    load_financial_tables
+)
+
+from financial_agent.calculations import (
+    calculate_revenue_change,
+    category_ranking
+)
+
+from financial_agent.classifier import (
+    classify_question,
+    extract_years,
+    extract_category
+)
+
 
 def main():
 
@@ -38,6 +53,18 @@ def main():
         print("\nLoading financial documents...\n")
 
         pdf_by_year, pages = load_all_documents()
+
+        print("\nExtracting financial tables...")
+
+        financial_tables = load_financial_tables(pdf_by_year)
+
+        for year, table in financial_tables.items():
+
+            print(
+                year,
+                "Total revenue:",
+                table["values"]["Total net sales"]
+            )
 
         print("\nDiscovered PDF files:")
 
@@ -114,6 +141,16 @@ def main():
 
         question = input("\nEnter your question: ")
 
+        task = classify_question(question)
+
+        years = extract_years(question)
+
+        category = extract_category(question)
+
+        print("\nTask:", task)
+        print("Category:", category)
+        print("Years:", years)
+
         results = retriever.search(
             question,
             k=3
@@ -133,6 +170,48 @@ def main():
 
             print("Text:", hit["text"][:400])
 
+        print("\nFinancial calculation:")
+
+        if task == "largest_category":
+
+            if len(years) > 1:
+                raise ValueError(
+                    "Please specify only one year for ranking"
+                )
+
+            year = years[0] if years else max(financial_tables)
+
+            ranking = category_ranking(
+                financial_tables,
+                year
+            )
+
+            for item in ranking:
+                print(item)
+
+        elif task in (
+            "total_revenue_change",
+            "services_growth",
+            "category_revenue_change"
+        ):
+
+            if len(years) != 2:
+                raise ValueError(
+                    "Please specify two financial years"
+                )
+
+            calculation = calculate_revenue_change(
+                financial_tables,
+                category,
+                years[0],
+                years[1]
+            )
+
+            print(calculation)
+
+        else:
+
+            print("Question not currently supported.")
         
 
                 

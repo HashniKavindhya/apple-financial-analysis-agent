@@ -3,11 +3,17 @@ from financial_agent.config import (
     BASE_DIR,
     DATA_DIR,
     REPORT_DIR,
+    CHUNK_SIZE,
+    CHUNK_OVERLAP,
     initialize_directories
 )
 
 from financial_agent.pdf_loader import (
     load_all_documents
+)
+
+from financial_agent.chunking import (
+    create_document_chunks
 )
 
 
@@ -25,6 +31,10 @@ def main():
 
     try:
 
+        # =================================
+        # 1. LOAD PDF DOCUMENTS
+        # =================================
+
         print("\nLoading financial documents...\n")
 
         pdf_by_year, pages = load_all_documents()
@@ -32,28 +42,69 @@ def main():
         print("\nDiscovered PDF files:")
 
         for year, path in sorted(pdf_by_year.items()):
-
             print(f"{year}: {path.name}")
 
         print("\nTotal searchable pages:", len(pages))
 
-        print("\nFirst extracted page:")
 
-        first_page = pages[0]
+        # =================================
+        # 2. CREATE TEXT CHUNKS
+        # =================================
 
-        print("Year:", first_page["year"])
-        print("Page:", first_page["page"])
-        print("Source:", first_page["source"])
+        print("\nCreating text chunks...")
+
+        print("Chunk size:", CHUNK_SIZE)
+        print("Chunk overlap:", CHUNK_OVERLAP)
+
+        chunks = create_document_chunks(pages)
+
+        if not chunks:
+            raise ValueError(
+                "No text chunks were generated"
+            )
+
+        print("Total chunks:", len(chunks))
+
+
+        # =================================
+        # 3. PREVIEW FIRST CHUNK
+        # =================================
+
+        first_chunk = chunks[0]
+
+        print("\nFirst chunk details:")
+
+        print("ID:", first_chunk["chunk_id"])
+        print("Year:", first_chunk["year"])
+        print("Page:", first_chunk["page"])
+        print("Source:", first_chunk["source"])
+        print("Word count:", first_chunk["word_count"])
 
         print("\nText preview:")
 
-        print(first_page["text"][:500])
+        print(first_chunk["text"][:500])
 
-        print("\nDocument loading completed successfully!")
+
+        # =================================
+        # 4. DISPLAY CHUNKS BY YEAR
+        # =================================
+
+        print("\nChunks by financial year:")
+
+        for year in sorted(pdf_by_year):
+
+            count = sum(
+                1 for chunk in chunks
+                if chunk["year"] == year
+            )
+
+            print(f"{year}: {count} chunks")
+
+        print("\nText chunking completed successfully!")
 
         return 0
 
-    except (OSError, ValueError, RuntimeError) as error:
+    except (OSError, ValueError, RuntimeError, TypeError) as error:
 
         print("\nApplication error:", error)
 

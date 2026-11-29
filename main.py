@@ -1,3 +1,6 @@
+from financial_agent.charts import create_all_charts
+
+from financial_agent.pdf_report import build_combined_report
 
 from financial_agent.config import (
     initialize_directories
@@ -64,42 +67,73 @@ def main():
             financial_tables
         )
 
+        
         print("\nAgent initialized successfully!")
 
+        print("Ask a financial question.")
+        print("Type 'export' to generate a PDF report.")
         print("Type 'exit' to close the application.")
 
-        # 6. Accept multiple questions
+        agent_results = []
 
         while True:
 
             question = input(
                 "\nEnter your financial question: "
-            )
+            ).strip()
 
-            if question.strip().lower() == "exit":
+            if question.lower() == "exit":
                 break
 
-            if not question.strip():
+            if question.lower() == "export":
+
+                if not agent_results:
+
+                    print(
+                        "Ask at least one successful "
+                        "financial question first."
+                    )
+
+                    continue
+
+                print("\nGenerating PDF report...")
+
+                charts = create_all_charts(
+                    financial_tables
+                )
+
+                try:
+
+                    path = build_combined_report(
+                        agent_results,
+                        financial_tables,
+                        charts
+                    )
+
+                    print("Report saved:", path)
+
+                finally:
+
+                    for buffer in charts.values():
+                        buffer.close()
+
                 continue
 
-            # Execute the complete agent
+            if not question:
+                continue
 
-            result = run_agent(
-                agent,
-                question
-            )
-
-            # Display report
+            result = run_agent(agent, question)
 
             print("\n" + "=" * 60)
 
             print(result["report"])
 
             print("\nCompleted steps:")
-
             print(result["steps_done"])
 
-            # Display supporting evidence
+            if "error" not in result["calculation"]:
+
+                agent_results.append(result)
 
             print("\nSupporting evidence:")
 
@@ -114,6 +148,8 @@ def main():
                 print(hit["text"][:200])
 
         print("\nApplication closed.")
+
+        
 
         return 0
 

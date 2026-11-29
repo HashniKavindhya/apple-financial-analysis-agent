@@ -1,3 +1,4 @@
+from financial_agent.reporting import report_generation_tool
 
 from financial_agent.classifier import (
     classify_question,
@@ -144,48 +145,14 @@ class AgentNodes:
 
     def report_node(self, state):
 
-        calculation = state["calculation"]
-
-        if "error" in calculation:
-
-            report = (
-                "Unable to answer: "
-                + calculation["error"]
-            )
-
-        elif "ranking" in calculation:
-
-            winner = calculation["ranking"][0]
-
-            report = (
-                f"In {calculation['year']}, "
-                f"{winner['category']} generated "
-                f"the highest revenue of "
-                f"${winner['revenue_millions']:,} million, "
-                f"representing "
-                f"{winner['share_percent']:.2f}% "
-                f"of total revenue."
-            )
-
-        else:
-
-            report = (
-                f"Apple {calculation['category']} "
-                f"changed from "
-                f"${calculation['old_millions']:,} million "
-                f"in {calculation['start_year']} "
-                f"to "
-                f"${calculation['new_millions']:,} million "
-                f"in {calculation['end_year']}.\n"
-                f"Absolute change: "
-                f"${calculation['absolute_change_millions']:+,} "
-                f"million.\n"
-                f"Percentage change: "
-                f"{calculation['percentage_change']:+.2f}%."
-            )
+        report = report_generation_tool(
+            state,
+            self.financial_tables
+        )
 
         return {
             "report": report,
+
             "steps_done":
                 state["steps_done"] + ["REPORT"]
         }

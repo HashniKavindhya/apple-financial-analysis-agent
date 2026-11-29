@@ -19,14 +19,23 @@ class TestWorkflow(unittest.TestCase):
 
         financial_tables = {
             2023: {
+                "year": 2023,
                 "values": {
                     "Total net sales": 383285
-                }
+                },
+                "source": "Test_Apple_2023.pdf",
+                "pdf_page": 1,
+                "section": "Test Financial Section"
             },
+
             2025: {
+                "year": 2025,
                 "values": {
                     "Total net sales": 416161
-                }
+                },
+                "source": "Test_Apple_2025.pdf",
+                "pdf_page": 1,
+                "section": "Test Financial Section"
             }
         }
 

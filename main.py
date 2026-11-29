@@ -1,4 +1,4 @@
-
+from financial_agent.retrieval import SemanticRetriever
 from financial_agent.config import (
     BASE_DIR,
     DATA_DIR,
@@ -101,6 +101,41 @@ def main():
             print(f"{year}: {count} chunks")
 
         print("\nText chunking completed successfully!")
+
+        # =================================
+        # 3. SEMANTIC RETRIEVAL
+        # =================================
+
+        print("\nPreparing semantic retrieval...")
+
+        retriever = SemanticRetriever()
+
+        retriever.prepare(chunks)
+
+        question = input("\nEnter your question: ")
+
+        results = retriever.search(
+            question,
+            k=3
+        )
+
+        print("\nSearch results:")
+
+        for i, hit in enumerate(results, 1):
+
+            print(f"\nResult {i}")
+
+            print("Chunk ID:", hit["chunk_id"])
+            print("Year:", hit["year"])
+            print("Page:", hit["page"])
+            print("Source:", hit["source"])
+            print("Similarity:", round(hit["score"], 4))
+
+            print("Text:", hit["text"][:400])
+
+        
+
+                
 
         return 0
 

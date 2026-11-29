@@ -84,3 +84,11 @@ def initialize_directories():
         parents=True,
         exist_ok=True
     )
+
+# VECTOR INDEX SETTINGS
+
+INDEX_DIR = BASE_DIR / "vector_store"
+
+INDEX_PATH = INDEX_DIR / "documents.faiss"
+
+METADATA_PATH = INDEX_DIR / "metadata.json"

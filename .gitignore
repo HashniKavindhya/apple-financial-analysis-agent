@@ -39,3 +39,6 @@ models/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Generated vector index and metadata
+vector_store/

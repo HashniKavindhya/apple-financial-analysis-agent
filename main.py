@@ -1,10 +1,5 @@
-from financial_agent.retrieval import SemanticRetriever
+
 from financial_agent.config import (
-    BASE_DIR,
-    DATA_DIR,
-    REPORT_DIR,
-    CHUNK_SIZE,
-    CHUNK_OVERLAP,
     initialize_directories
 )
 
@@ -16,209 +11,118 @@ from financial_agent.chunking import (
     create_document_chunks
 )
 
+from financial_agent.retrieval import (
+    SemanticRetriever
+)
+
 from financial_agent.financial_parser import (
     load_financial_tables
 )
 
-from financial_agent.calculations import (
-    calculate_revenue_change,
-    category_ranking
-)
-
-from financial_agent.classifier import (
-    classify_question,
-    extract_years,
-    extract_category
+from financial_agent.workflow import (
+    build_agent,
+    run_agent
 )
 
 
 def main():
 
-    initialize_directories()
-
-    print("=" * 60)
-    print("APPLE FINANCIAL DOCUMENT ANALYSIS AGENT")
-    print("=" * 60)
-
-    print("Project directory:", BASE_DIR)
-    print("Data directory:", DATA_DIR)
-    print("Report directory:", REPORT_DIR)
-
     try:
 
-        # =================================
-        # 1. LOAD PDF DOCUMENTS
-        # =================================
+        initialize_directories()
 
-        print("\nLoading financial documents...\n")
+        print("=" * 60)
+        print("APPLE FINANCIAL DOCUMENT ANALYSIS AGENT")
+        print("=" * 60)
+
+        # 1. Load documents
 
         pdf_by_year, pages = load_all_documents()
 
-        print("\nExtracting financial tables...")
-
-        financial_tables = load_financial_tables(pdf_by_year)
-
-        for year, table in financial_tables.items():
-
-            print(
-                year,
-                "Total revenue:",
-                table["values"]["Total net sales"]
-            )
-
-        print("\nDiscovered PDF files:")
-
-        for year, path in sorted(pdf_by_year.items()):
-            print(f"{year}: {path.name}")
-
-        print("\nTotal searchable pages:", len(pages))
-
-
-        # =================================
-        # 2. CREATE TEXT CHUNKS
-        # =================================
-
-        print("\nCreating text chunks...")
-
-        print("Chunk size:", CHUNK_SIZE)
-        print("Chunk overlap:", CHUNK_OVERLAP)
+        # 2. Create text chunks
 
         chunks = create_document_chunks(pages)
 
-        if not chunks:
-            raise ValueError(
-                "No text chunks were generated"
-            )
-
         print("Total chunks:", len(chunks))
 
+        # 3. Extract financial tables
 
-        # =================================
-        # 3. PREVIEW FIRST CHUNK
-        # =================================
+        financial_tables = load_financial_tables(
+            pdf_by_year
+        )
 
-        first_chunk = chunks[0]
-
-        print("\nFirst chunk details:")
-
-        print("ID:", first_chunk["chunk_id"])
-        print("Year:", first_chunk["year"])
-        print("Page:", first_chunk["page"])
-        print("Source:", first_chunk["source"])
-        print("Word count:", first_chunk["word_count"])
-
-        print("\nText preview:")
-
-        print(first_chunk["text"][:500])
-
-
-        # =================================
-        # 4. DISPLAY CHUNKS BY YEAR
-        # =================================
-
-        print("\nChunks by financial year:")
-
-        for year in sorted(pdf_by_year):
-
-            count = sum(
-                1 for chunk in chunks
-                if chunk["year"] == year
-            )
-
-            print(f"{year}: {count} chunks")
-
-        print("\nText chunking completed successfully!")
-
-        # =================================
-        # 3. SEMANTIC RETRIEVAL
-        # =================================
-
-        print("\nPreparing semantic retrieval...")
+        # 4. Prepare semantic retrieval
 
         retriever = SemanticRetriever()
 
         retriever.prepare(chunks)
 
-        question = input("\nEnter your question: ")
+        # 5. Build LangGraph agent
 
-        task = classify_question(question)
-
-        years = extract_years(question)
-
-        category = extract_category(question)
-
-        print("\nTask:", task)
-        print("Category:", category)
-        print("Years:", years)
-
-        results = retriever.search(
-            question,
-            k=3
+        agent = build_agent(
+            retriever,
+            financial_tables
         )
 
-        print("\nSearch results:")
+        print("\nAgent initialized successfully!")
 
-        for i, hit in enumerate(results, 1):
+        print("Type 'exit' to close the application.")
 
-            print(f"\nResult {i}")
+        # 6. Accept multiple questions
 
-            print("Chunk ID:", hit["chunk_id"])
-            print("Year:", hit["year"])
-            print("Page:", hit["page"])
-            print("Source:", hit["source"])
-            print("Similarity:", round(hit["score"], 4))
+        while True:
 
-            print("Text:", hit["text"][:400])
-
-        print("\nFinancial calculation:")
-
-        if task == "largest_category":
-
-            if len(years) > 1:
-                raise ValueError(
-                    "Please specify only one year for ranking"
-                )
-
-            year = years[0] if years else max(financial_tables)
-
-            ranking = category_ranking(
-                financial_tables,
-                year
+            question = input(
+                "\nEnter your financial question: "
             )
 
-            for item in ranking:
-                print(item)
+            if question.strip().lower() == "exit":
+                break
 
-        elif task in (
-            "total_revenue_change",
-            "services_growth",
-            "category_revenue_change"
-        ):
+            if not question.strip():
+                continue
 
-            if len(years) != 2:
-                raise ValueError(
-                    "Please specify two financial years"
-                )
+            # Execute the complete agent
 
-            calculation = calculate_revenue_change(
-                financial_tables,
-                category,
-                years[0],
-                years[1]
+            result = run_agent(
+                agent,
+                question
             )
 
-            print(calculation)
+            # Display report
 
-        else:
+            print("\n" + "=" * 60)
 
-            print("Question not currently supported.")
-        
+            print(result["report"])
 
-                
+            print("\nCompleted steps:")
+
+            print(result["steps_done"])
+
+            # Display supporting evidence
+
+            print("\nSupporting evidence:")
+
+            for hit in result.get("evidence", []):
+
+                print(
+                    f"\n{hit['source']} "
+                    f"| Page {hit['page']} "
+                    f"| Score: {hit['score']:.4f}"
+                )
+
+                print(hit["text"][:200])
+
+        print("\nApplication closed.")
 
         return 0
 
-    except (OSError, ValueError, RuntimeError, TypeError) as error:
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        TypeError
+    ) as error:
 
         print("\nApplication error:", error)
 

@@ -1,8 +1,0 @@
-pymupdf
-sentence-transformers
-faiss-cpu
-langgraph
-reportlab
-pandas
-numpy
-matplotlib

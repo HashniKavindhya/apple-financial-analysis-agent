@@ -6,3 +6,4 @@ reportlab
 pandas
 numpy
 matplotlib
+streamlit

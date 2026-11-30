@@ -1,0 +1,24 @@
+
+services:
+
+  financial-agent:
+
+    build: .
+
+    image: apple-financial-agent:1.0
+
+    container_name: apple-financial-agent
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    volumes:
+      - ./data:/app/data:ro
+      - ./reports:/app/reports
+      - ./vector_store:/app/vector_store
+      - D:/AI-model-cache:/app/model_cache
+
+    environment:
+      HF_HOME: /app/model_cache
+
+    restart: unless-stopped
